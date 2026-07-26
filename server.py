@@ -27,7 +27,7 @@ import config
 from game import CodeBuilderGame
 from problem_generator import generate_problem
 
-GRID_SIZE = 10  # matches config.GRID_SIZE — kept fixed for the web board
+GRID_SIZE = 8  # matches config.GRID_SIZE — kept fixed for the web board
 
 app = FastAPI(title="AdaptCode Web")
 

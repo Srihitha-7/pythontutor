@@ -1,8 +1,11 @@
 import os
 
 # ── Puzzle board (visual layout only — not used for any learning/training) ──
-GRID_SIZE = 10
-CELL_SIZE = 100
+# Fewer, larger cells: with longer code lines in the problem bank we want
+# each cell to have real room for text, so the font can stay big without
+# ever spilling outside the cell border.
+GRID_SIZE = 8
+CELL_SIZE = 118
 WIDTH = GRID_SIZE * CELL_SIZE
 HEIGHT = GRID_SIZE * CELL_SIZE
 

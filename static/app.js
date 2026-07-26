@@ -5,7 +5,7 @@
 // using the same question data as questionnaire.py.
 // ============================================================================
 
-const GRID_SIZE = 10;
+const GRID_SIZE = 8;
 let CELL = 70;
 
 const canvas = document.getElementById("board");
@@ -214,7 +214,7 @@ function drawBoard() {
   }
 
   // snippets (drawn before snake, so the snake visually sits on top)
-  const fontSize = Math.max(8, Math.round(CELL * 0.13));
+  const fontSize = Math.max(8, Math.round(CELL * 0.175));
   ctx.font = `${fontSize}px Consolas, monospace`;
   ctx.fillStyle = "#232337";
   for (const [key, text] of Object.entries(state.snippets)) {
