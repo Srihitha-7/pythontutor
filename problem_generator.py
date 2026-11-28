@@ -1,18 +1,3 @@
-"""
-problem_generator.py — generates coding problems via Groq instead of
-relying on a hardcoded bank.
-
-Each generated problem matches exactly the schema the rest of the
-game expects (see snippets.py): name, description, the correct lines
-in order, a pool of decoy lines, an explanation for every decoy, and a
-note on why each correct line belongs where it does.
-
-If Groq is unconfigured, unreachable, or returns something that fails
-validation after a couple of retries, generate_problem() returns None
-and the caller (snippets.py) falls back to a small hardcoded bank so
-the game keeps working without a Groq account or network access.
-"""
-
 import json
 import random
 import re
@@ -23,9 +8,6 @@ import certifi
 import requests
 from config import GROQ_API_KEY, GROQ_MODEL, GROQ_API_URL
 
-# Groq still writes ALL of the actual code, decoys, and explanations
-# fresh every time — this list just keeps topics varied and scoped to
-# something short enough to verify and display on a small grid.
 TOPICS = [
     "a function that reverses a string",
     "a function that counts vowels in a string",
@@ -75,7 +57,6 @@ mapped to a short reason it's wrong.
 - Output JSON only — no backticks, no extra text before or after the JSON object.
 """
 
-
 def _post_to_groq(payload):
     response = requests.post(
         GROQ_API_URL,
@@ -95,7 +76,6 @@ def _post_to_groq(payload):
 
     data = response.json()
     return data["choices"][0]["message"]["content"]
-
 
 def _call_groq(prompt, max_tokens=1200):
     if not GROQ_API_KEY:
@@ -121,9 +101,7 @@ def _call_groq(prompt, max_tokens=1200):
 
         return None
 
-
 def _extract_json(text):
-    """Parse the model's reply into a dict, tolerating stray fences/text."""
     if not text:
         return None
     text = text.strip()
@@ -140,18 +118,16 @@ def _extract_json(text):
         except json.JSONDecodeError:
             return None
 
-
 def _validate_and_normalize(data):
-    """Returns a clean problem dict, or None if anything looks off."""
     if not isinstance(data, dict):
         return None
 
-    target        = data.get("target")
-    distractors   = data.get("distractors")
-    explanations  = data.get("explanations")
+    target = data.get("target")
+    distractors = data.get("distractors")
+    explanations = data.get("explanations")
     correct_notes = data.get("correct_notes")
-    name          = data.get("name") or "Generated Problem"
-    description   = data.get("description") or ""
+    name = data.get("name") or "Generated Problem"
+    description = data.get("description") or ""
 
     if not (isinstance(target, list) and 2 <= len(target) <= 12
             and all(isinstance(t, str) and t.strip() for t in target)):
@@ -176,30 +152,21 @@ def _validate_and_normalize(data):
         return None
 
     return {
-        "name":          str(name)[:60],
-        "description":   str(description)[:160],
-        "target":        list(target),
-        "distractors":   list(distractors),
-        "explanations":  {d: str(explanations[d]) for d in distractors},
+        "name": str(name)[:60],
+        "description": str(description)[:160],
+        "target": list(target),
+        "distractors": list(distractors),
+        "explanations": {d: str(explanations[d]) for d in distractors},
         "correct_notes": notes,
     }
 
-
 def generate_problem(topic=None, attempts=2):
-    """
-    Ask Groq for a brand-new problem.
-
-    Returns a problem dict matching the schema used throughout the
-    game (target/distractors/explanations/correct_notes/name/
-    description), or None if Groq is unconfigured/unreachable or kept
-    returning something unusable after `attempts` tries.
-    """
     print("GROQ_API_KEY loaded:", bool(GROQ_API_KEY))
     print("Using model:", GROQ_MODEL)
     if not GROQ_API_KEY:
         return None
 
-    topic  = topic or random.choice(TOPICS)
+    topic = topic or random.choice(TOPICS)
     prompt = _SCHEMA_PROMPT.format(topic=topic)
 
     for _ in range(attempts):

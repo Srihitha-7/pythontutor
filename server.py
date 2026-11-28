@@ -1,18 +1,3 @@
-"""
-server.py — web backend for AdaptCode.
-
-Replicates the pygame game's mechanics (game_visual.py: spawn_snippets,
-step, use_hint, reset) as a session-based HTTP API instead of a local
-pygame window, so students can play from any browser via one shared URL.
-
-Session state lives in memory, keyed by a session_id the browser
-generates and keeps in localStorage. If the server process restarts
-(e.g. Render free-tier idling), in-progress sessions are lost — the
-frontend simply starts a new session automatically in that case.
-Questionnaire responses go straight from the browser to Supabase, so
-those are NOT affected by server restarts.
-"""
-
 import random
 import uuid
 from typing import Dict, Optional
@@ -27,19 +12,14 @@ import config
 from game import CodeBuilderGame
 from problem_generator import generate_problem
 
-GRID_SIZE = 8  # matches config.GRID_SIZE — kept fixed for the web board
+GRID_SIZE = 8
 
 app = FastAPI(title="AdaptCode Web")
 
-# session_id -> state dict
 SESSIONS: Dict[str, dict] = {}
 
-# Hint policy: lazily loads trained weights (or a fresh net if train.py
-# hasn't been run yet — see hint_policy.load_agent).
 hint_policy.load_agent()
 
-
-# ── Session state helpers (mirrors game_visual.SnakeGameVisual) ────────────
 def _spawn_snippets(state, engine):
     snippets = {}
     pos_of = {}
@@ -57,7 +37,6 @@ def _spawn_snippets(state, engine):
     state["snippets"] = snippets
     state["_pos_of"] = pos_of
 
-
 def _new_state(problem_idx=0) -> dict:
     engine = CodeBuilderGame(problem_idx=problem_idx)
     state = {
@@ -73,7 +52,6 @@ def _new_state(problem_idx=0) -> dict:
     }
     _spawn_snippets(state, engine)
     return state
-
 
 def _reset_state(state: dict, problem_idx: Optional[int] = None):
     engine = state["engine"]
@@ -97,7 +75,6 @@ def _reset_state(state: dict, problem_idx: Optional[int] = None):
     state["_last_wrong_reason"] = None
     _spawn_snippets(state, engine)
 
-
 def _do_move(state: dict, action: int):
     engine = state["engine"]
     if state["game_state"] != "playing":
@@ -108,13 +85,17 @@ def _do_move(state: dict, action: int):
 
     x, y = state["snake"][0]
     if action == 0:
-        x -= 1; state["facing"] = (-1, 0)
+        x -= 1
+        state["facing"] = (-1, 0)
     elif action == 1:
-        x += 1; state["facing"] = (1, 0)
+        x += 1
+        state["facing"] = (1, 0)
     elif action == 2:
-        y -= 1; state["facing"] = (0, -1)
+        y -= 1
+        state["facing"] = (0, -1)
     elif action == 3:
-        y += 1; state["facing"] = (0, 1)
+        y += 1
+        state["facing"] = (0, 1)
 
     x = max(0, min(GRID_SIZE - 1, x))
     y = max(0, min(GRID_SIZE - 1, y))
@@ -148,7 +129,6 @@ def _do_move(state: dict, action: int):
         state["snake"].insert(0, new_head)
         state["snake"].pop()
 
-
 def _do_hint(state: dict):
     engine = state["engine"]
     if state["game_state"] != "playing" or engine.done:
@@ -175,11 +155,9 @@ def _do_hint(state: dict):
     state["hint_text"] = text
     state["hint_active"] = True
 
-
 def _problems_list():
     return [{"idx": i, "name": p["name"], "description": p["description"]}
             for i, p in enumerate(snip_mod.PROBLEMS)]
-
 
 def _serialize(state: dict) -> dict:
     engine = state["engine"]
@@ -210,7 +188,6 @@ def _serialize(state: dict) -> dict:
         "problems": _problems_list(),
     }
 
-
 def _get_state(session_id: str) -> dict:
     state = SESSIONS.get(session_id)
     if state is None:
@@ -219,17 +196,12 @@ def _get_state(session_id: str) -> dict:
             detail="Session not found or expired — start a new session.")
     return state
 
-
-# ── Request bodies ──────────────────────────────────────────────────────
 class MoveBody(BaseModel):
-    action: int   # 0=left 1=right 2=up 3=down
-
+    action: int
 
 class GenerateBody(BaseModel):
     topic: str
 
-
-# ── Routes ───────────────────────────────────────────────────────────────
 @app.post("/api/session")
 def create_session():
     session_id = str(uuid.uuid4())
@@ -237,11 +209,9 @@ def create_session():
     SESSIONS[session_id] = state
     return {"session_id": session_id, **_serialize(state)}
 
-
 @app.get("/api/{session_id}/state")
 def get_state(session_id: str):
     return _serialize(_get_state(session_id))
-
 
 @app.post("/api/{session_id}/move")
 def move(session_id: str, body: MoveBody):
@@ -249,13 +219,11 @@ def move(session_id: str, body: MoveBody):
     _do_move(state, body.action)
     return _serialize(state)
 
-
 @app.post("/api/{session_id}/hint")
 def hint(session_id: str):
     state = _get_state(session_id)
     _do_hint(state)
     return _serialize(state)
-
 
 @app.post("/api/{session_id}/reset")
 def reset(session_id: str):
@@ -263,13 +231,11 @@ def reset(session_id: str):
     _reset_state(state)
     return _serialize(state)
 
-
 @app.post("/api/{session_id}/select/{idx}")
 def select_problem(session_id: str, idx: int):
     state = _get_state(session_id)
     _reset_state(state, problem_idx=idx)
     return _serialize(state)
-
 
 @app.post("/api/{session_id}/generate")
 def generate(session_id: str, body: GenerateBody):
@@ -288,18 +254,11 @@ def generate(session_id: str, body: GenerateBody):
     _reset_state(state, problem_idx=len(snip_mod.PROBLEMS) - 1)
     return {"ok": True, **_serialize(state)}
 
-
 @app.get("/api/config")
 def get_config():
-    """Frontend fetches this once on load to know where to POST
-    questionnaire responses. The Supabase anon key is meant to be
-    public — access is controlled by Row Level Security policies on
-    the Supabase side, not by hiding this key."""
     return {
         "supabase_url": config.SUPABASE_URL,
         "supabase_anon_key": config.SUPABASE_KEY,
     }
 
-
-# Serve the frontend last, so it doesn't shadow the /api/* routes above.
 app.mount("/", StaticFiles(directory="static", html=True), name="static")

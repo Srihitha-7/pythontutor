@@ -1,10 +1,3 @@
-// ============================================================================
-// AdaptCode web frontend
-// Mirrors game_visual.py's mechanics via the FastAPI backend (server.py),
-// and posts questionnaire responses straight to Supabase (client-side),
-// using the same question data as questionnaire.py.
-// ============================================================================
-
 const GRID_SIZE = 8;
 let CELL = 70;
 
@@ -16,7 +9,6 @@ let state = null;
 let supabaseUrl = "";
 let supabaseKey = "";
 
-// ── Question data (mirrors questionnaire.py exactly) ───────────────────────
 const RATING_OPTIONS = [
   "1 - Strongly Disagree", "2 - Disagree", "3 - Neutral",
   "4 - Agree", "5 - Strongly Agree",
@@ -89,7 +81,6 @@ const POST_QUESTIONS = [
     label: "Rate: I would recommend AdaptCode to a friend learning Python for the first time." },
 ];
 
-// ── Toast ────────────────────────────────────────────────────────────────
 let toastTimer = null;
 function toast(msg) {
   const el = document.getElementById("toast");
@@ -103,14 +94,12 @@ function toast(msg) {
   }, 3500);
 }
 
-// ── API helpers ──────────────────────────────────────────────────────────
 async function api(path, options = {}) {
   const res = await fetch(path, {
     headers: { "Content-Type": "application/json" },
     ...options,
   });
   if (res.status === 404) {
-    // Session expired (server restarted) — start fresh automatically.
     sessionId = null;
     localStorage.removeItem("adaptcode_session_id");
     await initSession();
@@ -128,7 +117,7 @@ async function initSession() {
     try {
       state = await api(`/api/${sessionId}/state`);
       if (state) { render(); return; }
-    } catch (e) { /* fall through to new session */ }
+    } catch (e) {}
   }
   const created = await fetch("/api/session", { method: "POST" }).then(r => r.json());
   sessionId = created.session_id;
@@ -143,7 +132,6 @@ async function loadConfig() {
   supabaseKey = cfg.supabase_anon_key;
 }
 
-// ── Game actions ─────────────────────────────────────────────────────────
 async function move(action) {
   if (!state || state.game_state !== "playing") return;
   const next = await api(`/api/${sessionId}/move`, {
@@ -188,7 +176,6 @@ async function generateProblem(topic) {
   }
 }
 
-// ── Rendering: canvas board ──────────────────────────────────────────────
 function resizeCanvas() {
   const wrap = document.getElementById("board-wrap");
   const maxSize = Math.min(wrap.clientWidth - 20, wrap.clientHeight - 60, 700);
@@ -203,7 +190,6 @@ function drawBoard() {
   const size = CELL * GRID_SIZE;
   ctx.clearRect(0, 0, size, size);
 
-  // grid
   for (let gx = 0; gx < GRID_SIZE; gx++) {
     for (let gy = 0; gy < GRID_SIZE; gy++) {
       ctx.fillStyle = "#19192a";
@@ -213,7 +199,6 @@ function drawBoard() {
     }
   }
 
-  // snippets (drawn before snake, so the snake visually sits on top)
   const fontSize = Math.max(8, Math.round(CELL * 0.175));
   ctx.font = `${fontSize}px Consolas, monospace`;
   ctx.fillStyle = "#232337";
@@ -224,14 +209,12 @@ function drawBoard() {
     wrapText(text.trim(), gx * CELL + CELL / 2, gy * CELL + CELL / 2, CELL - 8, fontSize);
   }
 
-  // snake
   state.snake.forEach(([gx, gy], i) => {
     ctx.fillStyle = i === 0 ? "#00d264" : "#468cff";
     roundRect(gx * CELL + 1, gy * CELL + 1, CELL - 2, CELL - 2, 4);
     ctx.fill();
   });
 
-  // eyes on head
   if (state.snake.length) {
     const [hx, hy] = state.snake[0];
     drawEyes(hx, hy, state.facing);
@@ -281,11 +264,9 @@ function wrapText(text, cx, cy, maxWidth, fontSize) {
   shown.forEach((ln, i) => ctx.fillText(ln, cx, startY + i * lineH));
 }
 
-// ── Rendering: sidebar ───────────────────────────────────────────────────
 function renderSidebar() {
   if (!state) return;
 
-  // Problem picker
   const sel = document.getElementById("problem-select");
   sel.innerHTML = "";
   state.problems.forEach(p => {
@@ -299,7 +280,6 @@ function renderSidebar() {
   document.getElementById("problem-name").textContent = state.problem_name;
   document.getElementById("problem-desc").textContent = state.description;
 
-  // Collected
   const collectedList = document.getElementById("collected-list");
   if (state.collected.length === 0) {
     collectedList.textContent = "(none yet)";
@@ -309,12 +289,10 @@ function renderSidebar() {
     collectedList.innerHTML = state.collected.map(l => `<div>${escapeHtml(l)}</div>`).join("");
   }
 
-  // Progress
   const pct = state.total_lines ? (state.expected_idx / state.total_lines) * 100 : 0;
   document.getElementById("progress-bar-fill").style.width = pct + "%";
   document.getElementById("progress-label").textContent = `${state.expected_idx}/${state.total_lines}`;
 
-  // Panels (hint / wrong / feedback) — priority order matches game_visual.py
   const slot = document.getElementById("panel-slot");
   slot.innerHTML = "";
   if (state.hint_active) {
@@ -331,7 +309,6 @@ function renderSidebar() {
       ${state.fb_detail ? `<div style="color:#ffd23c;margin-top:4px">${escapeHtml(state.fb_detail)}</div>` : ""}</div>`;
   }
 
-  // Suggestion
   const sugg = document.getElementById("suggestion-box");
   if (!state.hint_active && state.suggested_level && state.suggested_level !== "none") {
     sugg.classList.remove("hidden");
@@ -340,7 +317,6 @@ function renderSidebar() {
     sugg.classList.add("hidden");
   }
 
-  // Stats
   const s = state.stats;
   document.getElementById("stat-success").textContent =
     `${Math.round(s.success_rate * 100)}%  (${s.correct}✓ / ${s.attempts})`;
@@ -348,7 +324,6 @@ function renderSidebar() {
   document.getElementById("stat-completed").textContent = s.completed;
   document.getElementById("stat-hints").textContent = state.run_hints_used;
 
-  // Complete overlay
   const overlay = document.getElementById("complete-overlay");
   if (state.game_state === "complete") {
     overlay.classList.remove("hidden");
@@ -373,8 +348,7 @@ function render() {
   renderSidebar();
 }
 
-// ── Questionnaire modal ──────────────────────────────────────────────────
-let questForm = null; // { questions, title, table, idx, answers }
+let questForm = null;
 
 function openQuestionnaire(questions, title, table) {
   questForm = { questions, title, table, idx: 0, answers: {} };
@@ -496,7 +470,6 @@ async function submitQuestionnaire() {
     : "✓ Questionnaire recorded, but cloud sync isn't configured/reachable — ask your instructor.");
 }
 
-// ── Event wiring ─────────────────────────────────────────────────────────
 document.getElementById("btn-hint").onclick = requestHint;
 document.getElementById("btn-restart").onclick = restart;
 document.getElementById("problem-select").onchange = (e) => selectProblem(Number(e.target.value));
@@ -520,12 +493,10 @@ document.getElementById("quest-back").onclick = questBack;
 document.getElementById("quest-next").onclick = questNext;
 
 document.addEventListener("keydown", (e) => {
-  // Questionnaire modal open — Esc closes it, nothing else here should fire.
   if (questForm) {
     if (e.key === "Escape") closeQuestionnaire();
     return;
   }
-  // Typing in the topic box — don't hijack keys as game shortcuts.
   if (document.activeElement === document.getElementById("topic-input")) return;
 
   switch (e.key) {
@@ -540,7 +511,6 @@ document.addEventListener("keydown", (e) => {
 
 window.addEventListener("resize", () => { if (state) render(); });
 
-// ── Boot ─────────────────────────────────────────────────────────────────
 (async function boot() {
   await loadConfig();
   await initSession();

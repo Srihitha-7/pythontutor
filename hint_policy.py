@@ -1,23 +1,3 @@
-"""
-hint_policy.py — bridges the trained learner-model DQN to live gameplay.
-
-Pipeline for every hint request:
-  1. Build a 5-feature state vector from the learner's REAL metrics
-     (success_rate, mistakes, hints_used, time_spent, progress).
-  2. Ask the trained DQN which hint LEVEL fits: none / weak / medium /
-     strong (config.HINT_LEVELS).
-  3. If a hint is warranted (anything but "none"), call Groq to phrase
-     the actual hint text at that level of directness, given the
-     correct line + why it's correct (and the learner's last wrong
-     pick, if any, for extra context).
-
-If no trained weights are found, the DQN falls back to a freshly
-initialised network (still produces an action, just not a learned
-one) — run train.py first for a real policy. If GROQ_API_KEY isn't
-set, generate_hint_text() falls back to a simple templated hint so
-the game still works without a Groq account.
-"""
-
 import os
 import json
 import urllib.request
@@ -33,10 +13,7 @@ from dqn_agent import DQNAgent
 
 _agent = None
 
-
-# ── DQN loading / inference ─────────────────────────────────────────────
 def load_agent(weights_path=HINT_POLICY_WEIGHTS):
-    """Load (or lazily create) the hint-level policy network."""
     global _agent
     agent = DQNAgent(state_size=LEARNER_STATE_SIZE, action_size=HINT_ACTION_SIZE)
     if os.path.exists(weights_path):
@@ -45,9 +22,7 @@ def load_agent(weights_path=HINT_POLICY_WEIGHTS):
     _agent = agent
     return agent
 
-
 def build_state(success_rate, mistakes, hints_used, time_spent, progress):
-    """Normalise raw learner metrics into the DQN's expected state vector."""
     return [
         max(0.0, min(1.0, success_rate)),
         max(0.0, min(1.0, mistakes / 3)),
@@ -56,13 +31,7 @@ def build_state(success_rate, mistakes, hints_used, time_spent, progress):
         max(0.0, min(1.0, progress)),
     ]
 
-
 def predict_hint_level(metrics):
-    """
-    metrics: dict with keys success_rate, mistakes, hints_used,
-             time_spent, progress (see game.CodeBuilderGame.get_metrics()).
-    Returns one of config.HINT_LEVELS.
-    """
     global _agent
     if _agent is None:
         load_agent()
@@ -78,15 +47,12 @@ def predict_hint_level(metrics):
     print("Q VALUES:", q.numpy())
 
     action = torch.argmax(q, dim=1).item()
-    # action = _agent.act(state, epsilon=0.0)   # greedy — no exploration at play time
     print("\n========== DQN DEBUG ==========")
     print("Metrics:", metrics)
     print("Chosen Hint Level:", HINT_LEVELS[action])
     print("===============================\n")
     return HINT_LEVELS[action]
 
-
-# ── Hint-text generation via Groq ───────────────────────────────────────
 _STYLE_INSTRUCTIONS = {
     "weak": (
         "Give a very subtle nudge. Do NOT reveal the line or its exact "
@@ -102,13 +68,7 @@ _STYLE_INSTRUCTIONS = {
     ),
 }
 
-
-def generate_hint_text(level, correct_line, why_correct,
-                        wrong_line=None, wrong_reason=None, problem_name=""):
-    """
-    Returns hint text appropriate to `level` ("weak"/"medium"/"strong").
-    Returns None if level == "none" (no hint should be shown at all).
-    """
+def generate_hint_text(level, correct_line, why_correct, wrong_line=None, wrong_reason=None, problem_name=""):
     if level == "none":
         return None
 
@@ -150,9 +110,7 @@ def generate_hint_text(level, correct_line, why_correct,
     except (urllib.error.URLError, KeyError, IndexError, ValueError, TimeoutError):
         return _fallback_hint(level, correct_line, why_correct)
 
-
 def _fallback_hint(level, correct_line, why_correct):
-    """Used when Groq is unreachable/unconfigured, so the game still works."""
     if level == "weak":
         return "Think about what needs to happen at this step — what's the purpose of this line?"
     if level == "medium":

@@ -39,7 +39,6 @@ body {
   height: 100vh;
 }
 
-/* ── Board ────────────────────────────────────────────────────────── */
 #board-wrap {
   display: flex;
   flex-direction: column;
@@ -63,7 +62,6 @@ body {
   font-size: 13px;
 }
 
-/* ── Sidebar ──────────────────────────────────────────────────────── */
 #sidebar {
   width: 460px;
   flex-shrink: 0;
@@ -135,10 +133,10 @@ body {
   margin-bottom: 8px;
   font-size: 13px;
 }
-.panel-hint   { background: #322d00; border: 1px solid var(--hint-yellow); }
-.panel-wrong  { background: var(--error-bg); border: 1px solid var(--red); }
-.panel-fb     { background: var(--success-bg); }
-.panel-title  { font-weight: bold; margin-bottom: 4px; display: block; }
+.panel-hint { background: #322d00; border: 1px solid var(--hint-yellow); }
+.panel-wrong { background: var(--error-bg); border: 1px solid var(--red); }
+.panel-fb { background: var(--success-bg); }
+.panel-title { font-weight: bold; margin-bottom: 4px; display: block; }
 
 #suggestion-box {
   background: var(--suggest-bg);
@@ -200,7 +198,6 @@ body {
 
 .hidden { display: none !important; }
 
-/* ── Overlays ─────────────────────────────────────────────────────── */
 .overlay {
   position: fixed;
   inset: 0;
@@ -222,7 +219,6 @@ body {
 #complete-stats { text-align: center; margin-bottom: 20px; line-height: 1.8; }
 #btn-restart { display: block; margin: 0 auto; }
 
-/* ── Questionnaire modal ──────────────────────────────────────────── */
 .quest-panel { width: 680px; position: relative; }
 .quest-close {
   position: absolute;
@@ -271,7 +267,6 @@ body {
 .quest-nav { display: flex; justify-content: space-between; margin-top: 16px; }
 .quest-esc { margin-top: 10px; font-size: 12px; }
 
-/* ── Toast ────────────────────────────────────────────────────────── */
 #toast {
   position: fixed;
   bottom: 24px;

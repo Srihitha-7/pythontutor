@@ -1,23 +1,3 @@
-"""
-snippets.py — problem bank for the adaptive code-builder game.
-
-Each problem provides:
-  target        — the correct lines, in order
-  distractors   — ONE plausible wrong line per problem (the most
-                   instructive mistake for that concept: an
-                   off-by-one, an inverted condition, a swapped
-                   operator, etc.) so picking correctly still takes
-                   real understanding, while keeping the beginner-
-                   sized grid small and the right answer easy to spot.
-  explanations  — why the distractor is wrong (shown as feedback)
-  correct_notes — why each correct line belongs where it does (shown on
-                   hints / after a correct pick)
-
-Having several problems (not just one) lets the adaptive hint system
-generalise across different learners and different code, rather than
-overfitting its hint policy to a single exercise.
-"""
-
 PROBLEMS = [
     {
         "name": "Even or Odd",
@@ -476,7 +456,6 @@ PROBLEMS = [
 ]
 
 
-# ── Active problem (default: first) — changed by the game ────────────────────
 _active_idx = 0
 
 def get_problem(idx=None):
@@ -488,11 +467,10 @@ def get_problem(idx=None):
 def problem_count():
     return len(PROBLEMS)
 
-# ── Flat exports for any module that wants the *current* problem directly ────
 def _rebuild_flat(p):
     global TARGET_CODE, ALL_SNIPPETS, DISTRACTOR_EXPLANATIONS
-    TARGET_CODE             = p["target"]
-    ALL_SNIPPETS            = p["target"] + p["distractors"]
+    TARGET_CODE = p["target"]
+    ALL_SNIPPETS = p["target"] + p["distractors"]
     DISTRACTOR_EXPLANATIONS = p["explanations"]
 
 _rebuild_flat(PROBLEMS[0])
